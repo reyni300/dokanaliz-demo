@@ -59,19 +59,30 @@ function extractParseId(text) {
 }
 
 // ID блока (p1-b42, p1-r3-l2-w5) из ссылки на блок: …/view?id=…&block=…
-const BLOCK_ID_RE = /^p\d+-(?:b\d+(?:-w\d+)?|r\d+(?:-l\d+(?:-w\d+)?)?)$/i;
+// и ID элементов слоёв (p1-row3, p1-f-date-1)
+const BLOCK_ID_RE = /^p\d+-[\w.-]+$/i;
 function extractBlockId(text) {
   const raw = String(text || '').trim();
-  if (BLOCK_ID_RE.test(raw)) return raw.toLowerCase();
+  if (BLOCK_ID_RE.test(raw)) return raw;
   try {
     const b = new URL(raw, location.origin).searchParams.get('block');
-    return b && BLOCK_ID_RE.test(b) ? b.toLowerCase() : null;
+    return b && BLOCK_ID_RE.test(b) ? b : null;
+  } catch (e) { return null; }
+}
+
+// Слои из ссылки: …&layer=ocr_words,table
+const LAYER_PARAM_RE = /^[\w.-]+(?:,[\w.-]+)*$/;
+function extractLayerParam(text) {
+  try {
+    const l = new URL(String(text || '').trim(), location.origin).searchParams.get('layer');
+    return l && LAYER_PARAM_RE.test(l) ? l : null;
   } catch (e) { return null; }
 }
 
 // Ссылка на просмотр разбора, а с block — сразу на этот блок
-function viewLinkWithBlock(parseId, block) {
-  return viewLink(parseId) + (block ? '&block=' + encodeURIComponent(block) : '');
+function viewLinkWithBlock(parseId, block, layer) {
+  return viewLink(parseId) + (layer ? '&layer=' + encodeURIComponent(layer) : '')
+    + (block ? '&block=' + encodeURIComponent(block) : '');
 }
 
 function saveJsonFile(data, filename) {
