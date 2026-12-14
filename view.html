@@ -1978,6 +1978,19 @@ function drawSegmentText(ctx, seg, x, y, w, h, active) {
   ctx.translate(x + 2, y + h / 2 + 0.5);
   ctx.scale(k, 1);
   ctx.fillText(text, 0, 0);
+  // Зачёркнутое в самом бланке («ненужное зачеркнуть») — линией поверх текста,
+  // по той же доле ширины блока, что и на скане
+  if (Array.isArray(seg.strikes) && seg.strikes.length && seg.bbox && seg.bbox.w > 0) {
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = Math.max(1.2, size / 9);   // толщина по вертикали — scale(k, 1) её не меняет
+    ctx.beginPath();
+    seg.strikes.forEach(st => {
+      const a = Math.max(0, (st.x - seg.bbox.x) / seg.bbox.w);
+      const b = Math.min(1, (st.x + st.w - seg.bbox.x) / seg.bbox.w);
+      if (b > a) { ctx.moveTo(a * width, 0); ctx.lineTo(b * width, 0); }
+    });
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
